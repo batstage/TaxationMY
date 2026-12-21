@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026年马来西亚个人所得税计算器 (YA 2026) | LHDN Borang 指南</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans SC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '"Noto Sans SC"', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+            -webkit-font-smoothing: antialiased;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Remove number input arrows */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            .print-full { width: 100% !important; max-width: 100% !important; }
+            body { background: white; }
+            .shadow-sm, .shadow-md, .shadow-lg { box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span id="toast-msg">已复制到剪贴板</span>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">2026年马来西亚个人所得税计算器</h1>
+                        <p class="text-xs sm:text-sm text-slate-500">Year of Assessment (YA) 2026 · 2027年申报 · 附 Borang BE / B 填表代码</p>
+                    </div>
+                </div>
+
+                <!-- Mode Selector Toggle -->
+                <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 self-start md:self-auto w-full md:w-auto">
+                    <button id="mode-be" onclick="setMode('BE')" class="flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-indigo-700 shadow-sm">
+                        打工 / 无生意收入 (Form BE)
+                    </button>
+                    <button id="mode-b" onclick="setMode('B')" class="flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+                        自雇 / 独资生意 (Form B)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Deadline Banner -->
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200/80">
+                <div class="flex items-center gap-2">
+                    <span id="deadline-badge" class="inline-flex items-center px-2 py-0.5 rounded font-semibold bg-indigo-100 text-indigo-700">Form BE</span>
+                    <span id="deadline-text">电子报税 (e-Filing) 截止日期：<strong>2027年5月15日</strong>（纸本：2027年4月30日）</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="fillSampleData()" class="text-indigo-600 hover:text-indigo-800 font-medium underline underline-offset-2">载入示例数据</button>
+                    <span class="text-slate-300">|</span>
+                    <button onclick="resetAll()" class="text-rose-600 hover:text-rose-800 font-medium">重置所有</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- Left Column: Inputs -->
+            <div class="lg:col-span-7 space-y-6 no-print">
+
+                <!-- Part A: Income -->
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">A</span>
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900">收入部分 (Pendapatan)</h2>
+                                <p class="text-xs text-slate-500">请填写 2026 年 1 月 1 日至 12 月 31 日的年度收入（RM）</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-5 space-y-5">
+                        <!-- Form B Only: Business Income -->
+                        <div id="business-income-section" class="hidden space-y-3 p-4 rounded-xl bg-amber-50/60 border border-amber-200/80">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-0.5 text-[11px] font-bold bg-amber-200 text-amber-900 rounded">Borang B: B1</span>
+                                    <label class="text-sm font-bold text-slate-900">法定生意收入 / 净利润 (Net Profit)</label>
+                                </div>
+                                <button type="button" onclick="toggleBusinessHelper()" class="text-xs font-medium text-amber-800 hover:text-amber-950 flex items-center gap-1 underline underline-offset-2">
+                                    <span id="biz-helper-btn-text">使用「营业额 - 开销」计算</span>
+                                </button>
+                            </div>
+
+                            <!-- Optional Revenue & Expenses Helper -->
+                            <div id="biz-helper-panel" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-amber-200/60">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">年度总营业额 (Revenue / Jualan)</label>
+                                    <div class="relative">
+                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">RM</span>
+                                        <input type="number" id="biz_revenue" min="0" step="0.01" placeholder="0.00" oninput="calcBizProfit()"
+                                            class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 tabular-nums">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">可扣减生意开销 (Allowable Expenses)</label>
+                                    <div class="relative">
+                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">RM</span>
+                                        <input type="number" id="biz_expenses" min="0" step="0.01" placeholder="0.00" oninput="calcBizProfit()"
+                                            class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 tabular-nums">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="relative">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-medium">RM</span>
+                                <input type="number" id="income_business" min="0" step="0.01" placeholder="0.00" oninput="calculate()"
+                                    class="w-full pl-11 pr-4 py-2.5 text-sm font-semibold bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums">
+                            </div>
+                            <p class="text-[11px] text-amber-800/80">如同时有打工薪水与独资生意，请在下方继续填写年度薪水。</p>
+                        </div>
+
+                        <!-- Employment Income -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="sm:col-span-2">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label for="income_employment" class="text-sm font-semibold text-slate-800">年度薪水 / 花红 / 津贴 (EA Form)</label>
+                                    <span id="code-emp" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">Borang BE: B1</span>
+                                </div>
+                                <div class="relative">
+                                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-medium">RM</span>
+                                    <input type="number" id="income_employment" min="0" step="0.01" placeholder="例如：60000" oninput="calculate()"
+                                        class="w-full pl-11 pr-4 py-2.5 text-sm font-semibold border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums">
+                                </div>
+                                <p class="text-[11px] text-slate-500 mt-1">参考公司提供的 EA Form (Borang EA) 中的总应税收入。</p>
+                            </div>
+
+                            <!-- Rental Income -->
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label for="income_rental" class="text-sm font-semibold text-slate-800">租金收入 (净额 Net)</label>
+                                    <span id="code-rent" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">Borang BE: B2</span>
+                                </div>
+                                <div class="relative">
+                                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-medium">RM</span>
+                                    <input type="number" id="income_rental" min="0" step="0.01" placeholder="0.00" oninput="calculate()"
+                                        class="w-full pl-11 pr-4 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums">
+                                </div>
+                            </div>
+
+                            <!-- Other Income -->
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label for="income_other" class="text-sm font-semibold text-slate-800">其他应税收入 (利息/特许权等)</label>
+                                    <span id="code-other" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">Borang BE: B3</span>
+                                </div>
+                                <div class="relative">
+                                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-medium">RM</span>
+                                    <input type="number" id="income_other" min="0" step="0.01" placeholder="0.00" oninput="calculate()"
+                                        class="w-full pl-11 pr-4 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums">
+                                </div>
+                            </div>
+
+                            <!-- Approved Donations -->
+                            <div class="sm:col-span-2 pt-2 border-t border-slate-100">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                    <label for="donations" class="text-sm font-semibold text-slate-800">获批捐款 (Approved Donations)</label>
+                                    <div class="flex items-center gap-2">
+                                        <span id="donation-cap-badge" class="text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">上限: 总收入 10% (RM 0.00)</span>
+                                        <span id="code-donation" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">Borang BE: B8</span>
+                                    </div>
+                                </div>
+                                <div class="relative">
+                                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-medium">RM</span>
+                                    <input type="number" id="donations" min="0" step="0.01" placeholder="0.00" oninput="calculate()"
+                                        class="w-full pl-11 pr-4 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums">
+                                </div>
+                                <p class="text-[11px] text-slate-500 mt-1">捐给 LHDN 批准的慈善机构/团体（须有官方收据），最高可扣减总收入的 10%。</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Part B: Tax Reliefs -->
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center justify-center">B</span>
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900">税务减免项目 (Pelepasan Cukai)</h2>
+                                <p class="text-xs text-slate-500">系统将自动限制每项减免的最高上限，并实时显示剩余额度</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg tabular-nums">
+                            总减免: <span id="badge-total-relief">RM 9,000.00</span>
+                        </span>
+                    </div>
+
+                    <div class="p-5 space-y-5">
+                        <!-- Fixed Individual Relief -->
+                        <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div>
+                                <div class="text-sm font-bold text-slate-900">个人与受抚养亲属 (Individual & Dependent)</div>
+                                <div class="text-xs text-slate-500">所有马来西亚税务居民自动享有，无需单据</div>
+                            </div>
+                            <span class="text-sm font-bold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-200 tabular-nums">RM 9,000.00</span>
+                        </div>
+
+                        <!-- Relief Inputs Container -->
+                        <div id="relief-inputs" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Populated dynamically or cleanly structured below -->
+                        </div>
+
+                        <!-- Child Relief Section -->
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                            <div class="text-sm font-bold text-slate-900">子女减免 (Child Relief)</div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">未满18岁子女人数 (每人 RM 2,000)</label>
+                                    <input type="number" id="child_u18" min="0" max="20" step="1" value="0" oninput="calculate()"
+                                        class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">18岁以上大专/大学在读 (每人 RM 8,000)</label>
+                                    <input type="number" id="child_o18" min="0" max="20" step="1" value="0" oninput="calculate()"
+                                        class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- First Home Loan Interest (Special Dropdown) -->
+                        <div class="p-4 rounded-xl bg-indigo-50/50 border border-indigo-200/70 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-sm font-bold text-slate-900">首次置业房贷利息 (2025-2027年购买)</div>
+                                    <div class="text-xs text-slate-500">首套住宅产业，按买卖合约 (SPA) 价格享有不同上限</div>
+                                </div>
+                                <span id="rem-home_interest" class="text-[11px] font-medium px-2 py-0.5 rounded bg-white text-indigo-700 border border-indigo-200">剩余额度: RM 7,000</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <select id="home_price_tier" onchange="calculate()" class="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value="7000">房价 ≤ RM 500,000 (上限 RM 7,000)</option>
+                                    <option value="5000">房价 RM 500,001 - RM 750,000 (上限 RM 5,000)</option>
+                                </select>
+                                <div class="relative">
+                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">RM</span>
+                                    <input type="number" id="rel_home_interest" min="0" step="0.01" placeholder="年度已付房贷利息" oninput="calculate()"
+                                        class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Disabled Individual Checkbox -->
+                        <label class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition-colors">
+                            <input type="checkbox" id="rel_disabled" onchange="calculate()" class="mt-0.5 w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
+                            <div>
+                                <div class="text-sm font-bold text-slate-900">残障人士额外减免 (Disabled Individual)</div>
+                                <div class="text-xs text-slate-500">如纳税人为向社会福利局 (JKM) 登记之残障人士，额外减免 <strong>RM 7,000</strong></div>
+                            </div>
+                        </label>
+                    </div>
+                </section>
+
+                <!-- Part C: Rebates & Tax Paid -->
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-violet-600 text-white text-xs font-bold flex items-center justify-center">C</span>
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">税务回扣与已缴税款 (Rebat & PCB / CP500)</h2>
+                            <p class="text-xs text-slate-500">应课税收入 ≤ RM 35,000 时自动享有 RM 400 个人回扣</p>
+                        </div>
+                    </div>
+
+                    <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Auto Rebate Indicator -->
+                        <div class="sm:col-span-2 flex items-center justify-between p-3.5 rounded-xl border" id="rebate-auto-box">
+                            <div>
+                                <div class="text-sm font-bold" id="rebate-auto-title">个人税务回扣 (Rebat Individu)</div>
+                                <div class="text-xs" id="rebate-auto-desc">当应课税收入 (Chargeable Income) ≤ RM 35,000 时自动扣减 RM 400</div>
+                            </div>
+                            <span class="text-sm font-bold tabular-nums px-3 py-1 rounded-lg" id="rebate-auto-val">RM 0.00</span>
+                        </div>
+
+                        <div>
+                            <label for="zakat" class="block text-sm font-semibold text-slate-800 mb-1.5">Zakat / Fitrah (回教天课回扣)</label>
+                            <div class="relative">
+                                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-medium">RM</span>
+                                <input type="number" id="zakat" min="0" step="0.01" placeholder="0.00" oninput="calculate()"
+                                    class="w-full pl-11 pr-4 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums">
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-1">实报实销，直接扣减应缴税额</p>
+                        </div>
+
+                        <div>
+                            <label for="pcb_paid" class="block text-sm font-semibold text-slate-800 mb-1.5">已缴 PCB / CP500 预缴税款</label>
+                            <div class="relative">
+                                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-medium">RM</span>
+                                <input type="number" id="pcb_paid" min="0" step="0.01" placeholder="0.00" oninput="calculate()"
+                                    class="w-full pl-11 pr-4 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums">
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-1">参考 EA Form 每月预扣税额 (PCB) 或 CP500 分期</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Column: Sticky Dashboard & Borang Mapping -->
+            <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-32 print-full">
+
+                <!-- Summary Card -->
+                <div class="bg-slate-900 text-white rounded-2xl shadow-lg overflow-hidden">
+                    <div class="p-5 sm:p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-300">YA 2026 税务试算结果</span>
+                            <span id="summary-mode-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">Form BE 模式</span>
+                        </div>
+
+                        <!-- Main Balance Output -->
+                        <div class="mb-5">
+                            <div id="final-status-label" class="text-xs text-slate-400 mb-1">预计应缴税额 (Balance to Pay)</div>
+                            <div class="flex items-baseline gap-2">
+                                <span class="text-3xl sm:text-4xl font-bold tracking-tight tabular-nums" id="final-balance">RM 0.00</span>
+                            </div>
+                            <div id="refund-note" class="hidden mt-1.5 text-xs font-medium text-emerald-400 flex items-center gap-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                多缴的税款可获 LHDN 退税 (Tax Refund)
+                            </div>
+                        </div>
+
+                        <!-- Key Metrics Grid -->
+                        <div class="grid grid-cols-2 gap-3 pt-4 border-t border-slate-700/80 text-sm">
+                            <div>
+                                <div class="text-xs text-slate-400">总收入 (Aggregate)</div>
+                                <div class="font-semibold tabular-nums mt-0.5" id="sum-aggregate">RM 0.00</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-400">总减免 (Total Reliefs)</div>
+                                <div class="font-semibold text-emerald-400 tabular-nums mt-0.5" id="sum-relief">RM 9,000.00</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-400">应课税收入 (Chargeable)</div>
+                                <div class="font-semibold text-indigo-300 tabular-nums mt-0.5" id="sum-chargeable">RM 0.00</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-400">回扣后税额 (Tax Payable)</div>
+                                <div class="font-semibold tabular-nums mt-0.5" id="sum-tax-payable">RM 0.00</div>
+                            </div>
+                        </div>
+
+                        <!-- Tax Rates Bar -->
+                        <div class="mt-4 pt-4 border-t border-slate-700/80 flex items-center justify-between text-xs">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-slate-400">实际税率:</span>
+                                <span class="font-bold text-white tabular-nums" id="rate-effective">0.00%</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-slate-400">边际税率:</span>
+                                <span class="font-bold text-amber-400 tabular-nums" id="rate-marginal">0%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="px-5 py-3 bg-slate-800/70 border-t border-slate-700/80 flex items-center gap-2 no-print">
+                        <button onclick="copyFullSummary()" class="flex-1 py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                            复制完整摘要
+                        </button>
+                        <button onclick="window.print()" class="py-2 px-3 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                            打印 / 存PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Borang Mapping Guide Table -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">填入 <span id="borang-table-title">Borang BE</span> 指南</h3>
+                            <p class="text-[11px] text-slate-500">点击右侧按钮即可一键复制对应金额到 e-Filing</p>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-[11px] uppercase text-slate-500 border-b border-slate-200">
+                                    <th class="py-2 px-4 font-semibold">代码</th>
+                                    <th class="py-2 px-2 font-semibold">LHDN 字段说明</th>
+                                    <th class="py-2 px-3 font-semibold text-right">金额 (RM)</th>
+                                    <th class="py-2 px-3 font-semibold text-center no-print">复制</th>
+                                </tr>
+                            </thead>
+                            <tbody id="borang-tbody" class="divide-y divide-slate-100 text-xs">
+                                <!-- Filled dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tax Bracket Breakdown -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70">
+                        <h3 class="text-sm font-bold text-slate-900">YA 2026 阶梯税率明细 (Progressive Brackets)</h3>
+                        <p class="text-[11px] text-slate-500">查看每一级应课税收入所产生的税额</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 text-[11px] text-slate-500 border-b border-slate-200">
+                                    <th class="py-2 px-4 font-semibold">收入阶梯 (RM)</th>
+                                    <th class="py-2 px-2 font-semibold text-center">税率</th>
+                                    <th class="py-2 px-3 font-semibold text-right">该级应税额</th>
+                                    <th class="py-2 px-4 font-semibold text-right">税金 (RM)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bracket-tbody" class="divide-y divide-slate-100 tabular-nums">
+                                <!-- Filled dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer Disclaimer -->
+    <footer class="bg-white border-t border-slate-200 mt-10 py-6 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500 space-y-1">
+            <p>免责声明：本计算器仅根据马来西亚内陆税收局 (LHDN) 公布的 YA 2026 税率与减免项目进行试算，结果仅供参考。</p>
+            <p>实际申报金额与条款请以 MyTax (e-Filing) 官方系统及最新财政预算案细则为准。</p>
+        </div>
+    </footer>
+
+    <script>
+        // State
+        let currentMode = 'BE'; // 'BE' or 'B'
+
+        // Reliefs Configuration (YA 2026)
+        const RELIEF_CONFIG = [
+            { id: 'parents_medical', label: '父母医疗、特殊需求及照护费', sub: '父母/祖父母体检、牙科及照护', max: 8000 },
+            { id: 'medical', label: '医疗费用 (自身/配偶/子女)', sub: '严重疾病、生育、疫苗、牙科、体检、学习障碍评估', max: 10000 },
+            { id: 'education_self', label: '自身进修学费', sub: '认可的高等教育课程或技能提升课程', max: 7000 },
+            { id: 'lifestyle', label: '生活方式减免 (Lifestyle)', sub: '书籍、电脑、手机、平板、网络订阅费', max: 2500 },
+            { id: 'lifestyle_sports', label: '额外运动生活方式', sub: '体育器材、健身房会员、比赛报名费、培训', max: 1000 },
+            { id: 'childcare', label: '托儿所 / 幼儿园费用', sub: '6岁及以下儿童注册托儿所/幼儿园', max: 3000 },
+            { id: 'sspn', label: 'SSPN 净存款', sub: '当年存入扣除提取后的净额', max: 8000 },
+            { id: 'epf', label: '公积金 EPF 缴款', sub: '强制或自愿缴交的 EPF', max: 4000 },
+            { id: 'life_ins', label: '人寿保险 / 家庭伊斯兰保险', sub: 'Life Insurance / Family Takaful', max: 3000 },
+            { id: 'edu_med_ins', label: '教育与医疗保险', sub: 'Education & Medical Insurance', max: 4000 },
+            { id: 'socso', label: '社险 SOCSO (PERKESO)', sub: '参考 EA Form 或薪水单', max: 350 },
+            { id: 'prs', label: '私人退休计划 (PRS)', sub: 'Private Retirement Scheme 存款', max: 3000 },
+            { id: 'domestic_tourism', label: '本地旅游景点/文化艺术门票', sub: 'YA 2026 专属减免项目', max: 1000 },
+            { id: 'ev_compost', label: '电动车充电设施 / 厨余堆肥机', sub: '安装、购买或订阅 EV 充电设施', max: 2500 },
+        ];
+
+        // YA 2026 Progressive Tax Brackets
+        const TAX_BRACKETS = [
+            { min: 0, max: 5000, rate: 0, label: '0 - 5,000' },
+            { min: 5000, max: 20000, rate: 0.01, label: '5,001 - 20,000' },
+            { min: 20000, max: 35000, rate: 0.03, label: '20,001 - 35,000' },
+            { min: 35000, max: 50000, rate: 0.06, label: '35,001 - 50,000' },
+            { min: 50000, max: 70000, rate: 0.11, label: '50,001 - 70,000' },
+            { min: 70000, max: 100000, rate: 0.19, label: '70,001 - 100,000' },
+            { min: 100000, max: 400000, rate: 0.25, label: '100,001 - 400,000' },
+            { min: 400000, max: 600000, rate: 0.26, label: '400,001 - 600,000' },
+            { min: 600000, max: 2000000, rate: 0.28, label: '600,001 - 2,000,000' },
+            { min: 2000000, max: Infinity, rate: 0.30, label: '> 2,000,000' }
+        ];
+
+        // Format currency
+        function fmtRM(val) {
+            return 'RM ' + Number(val || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function fmtNum(val) {
+            return Number(val || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function getNum(id) {
+            const el = document.getElementById(id);
+            if (!el) return 0;
+            const v = parseFloat(el.value);
+            return isNaN(v) || v < 0 ? 0 : v;
+        }
+
+        // Render Relief Inputs
+        function initReliefInputs() {
+            const container = document.getElementById('relief-inputs');
+            container.innerHTML = RELIEF_CONFIG.map(item => `
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition-colors">
+                    <div class="flex items-start justify-between gap-2 mb-1">
+                        <label for="rel_${item.id}" class="text-sm font-semibold text-slate-800 leading-snug">${item.label}</label>
+                        <span id="rem_${item.id}" class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">上限 RM ${item.max.toLocaleString()}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mb-2">${item.sub}</p>
+                    <div class="relative">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">RM</span>
+                        <input type="number" id="rel_${item.id}" min="0" step="0.01" placeholder="0.00" oninput="calculate()"
+                            class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums">
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Toggle Mode (BE / B)
+        function setMode(mode) {
+            currentMode = mode;
+            const btnBE = document.getElementById('mode-be');
+            const btnB = document.getElementById('mode-b');
+            const bizSection = document.getElementById('business-income-section');
+            const deadlineBadge = document.getElementById('deadline-badge');
+            const deadlineText = document.getElementById('deadline-text');
+
+            if (mode === 'BE') {
+                btnBE.className = 'flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-indigo-700 shadow-sm';
+                btnB.className = 'flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+                bizSection.classList.add('hidden');
+                deadlineBadge.textContent = 'Form BE';
+                deadlineBadge.className = 'inline-flex items-center px-2 py-0.5 rounded font-semibold bg-indigo-100 text-indigo-700';
+                deadlineText.innerHTML = '电子报税 (e-Filing) 截止日期：<strong>2027年5月15日</strong>（纸本：2027年4月30日）';
+                document.getElementById('code-emp').textContent = 'Borang BE: B1';
+                document.getElementById('code-rent').textContent = 'Borang BE: B2';
+                document.getElementById('code-other').textContent = 'Borang BE: B3';
+                document.getElementById('code-donation').textContent = 'Borang BE: B8';
+                document.getElementById('summary-mode-badge').textContent = 'Form BE 模式';
+                document.getElementById('borang-table-title').textContent = 'Borang BE';
+            } else {
+                btnB.className = 'flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-amber-700 shadow-sm';
+                btnBE.className = 'flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+                bizSection.classList.remove('hidden');
+                deadlineBadge.textContent = 'Form B';
+                deadlineBadge.className = 'inline-flex items-center px-2 py-0.5 rounded font-semibold bg-amber-100 text-amber-800';
+                deadlineText.innerHTML = '电子报税 (e-Filing) 截止日期：<strong>2027年7月15日</strong>（纸本：2027年6月30日）';
+                document.getElementById('code-emp').textContent = 'Borang B: B2';
+                document.getElementById('code-rent').textContent = 'Borang B: B3';
+                document.getElementById('code-other').textContent = 'Borang B: B4';
+                document.getElementById('code-donation').textContent = 'Borang B: B11';
+                document.getElementById('summary-mode-badge').textContent = 'Form B 模式 (Sole)';
+                document.getElementById('borang-table-title').textContent = 'Borang B';
+            }
+            calculate();
+        }
+
+        // Business Revenue - Expenses Helper
+        function toggleBusinessHelper() {
+            const panel = document.getElementById('biz-helper-panel');
+            const btnText = document.getElementById('biz-helper-btn-text');
+            if (panel.classList.contains('hidden')) {
+                panel.classList.remove('hidden');
+                btnText.textContent = '隐藏营业额计算器';
+            } else {
+                panel.classList.add('hidden');
+                btnText.textContent = '使用「营业额 - 开销」计算';
+            }
+        }
+
+        function calcBizProfit() {
+            const rev = getNum('biz_revenue');
+            const exp = getNum('biz_expenses');
+            const net = Math.max(0, rev - exp);
+            document.getElementById('income_business').value = net > 0 ? net.toFixed(2) : '';
+            calculate();
+        }
+
+        // Toast Notification
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2200);
+        }
+
+        // Copy helper using execCommand for iframe compatibility
+        function copyText(text, label) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(label ? `已复制 ${label}: ${text}` : '已复制到剪贴板');
+            } catch (err) {
+                showToast('复制失败，请手动复制');
+            }
+            document.body.removeChild(ta);
+        }
+
+        // Main Calculation Function
+        function calculate() {
+            // 1. Income
+            const bizIncome = currentMode === 'B' ? getNum('income_business') : 0;
+            const empIncome = getNum('income_employment');
+            const rentIncome = getNum('income_rental');
+            const otherIncome = getNum('income_other');
+
+            const aggregateIncome = bizIncome + empIncome + rentIncome + otherIncome;
+
+            // Donations (capped at 10% of aggregate income)
+            const rawDonation = getNum('donations');
+            const maxDonation = aggregateIncome * 0.10;
+            const allowedDonation = Math.min(rawDonation, maxDonation);
+
+            const donBadge = document.getElementById('donation-cap-badge');
+            donBadge.textContent = `上限: 总收入 10% (${fmtRM(maxDonation)})`;
+            if (rawDonation > maxDonation && maxDonation > 0) {
+                donBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200';
+            } else {
+                donBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200';
+            }
+
+            const totalIncomeAfterDonation = Math.max(0, aggregateIncome - allowedDonation);
+
+            // 2. Reliefs
+            let totalReliefs = 9000; // Fixed individual relief
+
+            RELIEF_CONFIG.forEach(item => {
+                const rawVal = getNum('rel_' + item.id);
+                const allowed = Math.min(rawVal, item.max);
+                totalReliefs += allowed;
+
+                const rem = Math.max(0, item.max - allowed);
+                const badge = document.getElementById('rem_' + item.id);
+                if (badge) {
+                    if (rawVal > item.max) {
+                        badge.textContent = `已达上限 (计 RM ${item.max.toLocaleString()})`;
+                        badge.className = 'shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap';
+                    } else if (rawVal > 0) {
+                        badge.textContent = `剩余 RM ${rem.toLocaleString()}`;
+                        badge.className = 'shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap';
+                    } else {
+                        badge.textContent = `上限 RM ${item.max.toLocaleString()}`;
+                        badge.className = 'shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap';
+                    }
+                }
+            });
+
+            // Child Relief
+            const childU18 = Math.floor(getNum('child_u18'));
+            const childO18 = Math.floor(getNum('child_o18'));
+            totalReliefs += (childU18 * 2000) + (childO18 * 8000);
+
+            // Home Loan Interest Relief
+            const homeCap = parseFloat(document.getElementById('home_price_tier').value) || 7000;
+            const rawHomeInt = getNum('rel_home_interest');
+            const allowedHomeInt = Math.min(rawHomeInt, homeCap);
+            totalReliefs += allowedHomeInt;
+
+            const homeRemBadge = document.getElementById('rem-home_interest');
+            if (rawHomeInt > homeCap) {
+                homeRemBadge.textContent = `已达上限 (计 RM ${homeCap.toLocaleString()})`;
+                homeRemBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200';
+            } else {
+                homeRemBadge.textContent = `剩余额度: RM ${(homeCap - allowedHomeInt).toLocaleString()}`;
+                homeRemBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded bg-white text-indigo-700 border border-indigo-200';
+            }
+
+            // Disabled Individual
+            const isDisabled = document.getElementById('rel_disabled').checked;
+            if (isDisabled) totalReliefs += 7000;
+
+            document.getElementById('badge-total-relief').textContent = fmtRM(totalReliefs);
+
+            // 3. Chargeable Income
+            const chargeableIncome = Math.max(0, totalIncomeAfterDonation - totalReliefs);
+
+            // 4. Progressive Tax Bracket Calculation
+            let grossTax = 0;
+            let marginalRate = 0;
+            const bracketRows = [];
+
+            TAX_BRACKETS.forEach(b => {
+                let taxableInBracket = 0;
+                if (chargeableIncome > b.min) {
+                    taxableInBracket = Math.min(chargeableIncome, b.max) - b.min;
+                    if (taxableInBracket > 0) marginalRate = b.rate;
+                }
+                const taxForBracket = taxableInBracket * b.rate;
+                grossTax += taxForBracket;
+
+                bracketRows.push({
+                    label: b.label,
+                    rate: (b.rate * 100).toFixed(0) + '%',
+                    taxable: taxableInBracket,
+                    tax: taxForBracket,
+                    active: taxableInBracket > 0
+                });
+            });
+
+            // 5. Rebates
+            const autoRebate = (chargeableIncome <= 35000 && chargeableIncome > 0) ? 400 : 0;
+            const zakat = getNum('zakat');
+            const totalRebate = autoRebate + zakat;
+
+            // Update auto rebate UI highlight
+            const rebateBox = document.getElementById('rebate-auto-box');
+            const rebateTitle = document.getElementById('rebate-auto-title');
+            const rebateDesc = document.getElementById('rebate-auto-desc');
+            const rebateVal = document.getElementById('rebate-auto-val');
+
+            if (autoRebate > 0) {
+                rebateBox.className = 'sm:col-span-2 flex items-center justify-between p-3.5 rounded-xl border bg-emerald-50 border-emerald-200';
+                rebateTitle.className = 'text-sm font-bold text-emerald-900';
+                rebateDesc.className = 'text-xs text-emerald-700';
+                rebateDesc.textContent = '恭喜！您的应课税收入 ≤ RM 35,000，已自动减免 RM 400 税金';
+                rebateVal.className = 'text-sm font-bold tabular-nums px-3 py-1 rounded-lg bg-emerald-200 text-emerald-900';
+                rebateVal.textContent = '- RM 400.00';
+            } else {
+                rebateBox.className = 'sm:col-span-2 flex items-center justify-between p-3.5 rounded-xl border bg-slate-50 border-slate-200';
+                rebateTitle.className = 'text-sm font-bold text-slate-700';
+                rebateDesc.className = 'text-xs text-slate-500';
+                const diff = chargeableIncome - 35000;
+                rebateDesc.textContent = (chargeableIncome > 35000 && diff <= 5000)
+                    ? `提示：您的应课税收入仅超出 RM 35,000 约 ${fmtRM(diff)}！增加减免可能省下 RM 400 回扣。`
+                    : '当应课税收入 (Chargeable Income) ≤ RM 35,000 时自动扣减 RM 400';
+                rebateVal.className = 'text-sm font-bold tabular-nums px-3 py-1 rounded-lg bg-slate-200 text-slate-600';
+                rebateVal.textContent = 'RM 0.00';
+            }
+
+            const taxPayable = Math.max(0, grossTax - totalRebate);
+            const pcbPaid = getNum('pcb_paid');
+            const balance = taxPayable - pcbPaid; // positive = pay more, negative = refund
+
+            // Effective Tax Rate (against Aggregate Income)
+            const effectiveRate = aggregateIncome > 0 ? (taxPayable / aggregateIncome) * 100 : 0;
+
+            // Update Summary Card
+            document.getElementById('sum-aggregate').textContent = fmtRM(aggregateIncome);
+            document.getElementById('sum-relief').textContent = fmtRM(totalReliefs);
+            document.getElementById('sum-chargeable').textContent = fmtRM(chargeableIncome);
+            document.getElementById('sum-tax-payable').textContent = fmtRM(taxPayable);
+            document.getElementById('rate-effective').textContent = effectiveRate.toFixed(2) + '%';
+            document.getElementById('rate-marginal').textContent = (marginalRate * 100).toFixed(0) + '%';
+
+            const finalBalanceEl = document.getElementById('final-balance');
+            const finalStatusLabel = document.getElementById('final-status-label');
+            const refundNote = document.getElementById('refund-note');
+
+            if (balance < 0) {
+                finalStatusLabel.textContent = '预计可退税额 (Estimated Tax Refund)';
+                finalBalanceEl.textContent = fmtRM(Math.abs(balance));
+                finalBalanceEl.className = 'text-3xl sm:text-4xl font-bold tracking-tight tabular-nums text-emerald-400';
+                refundNote.classList.remove('hidden');
+            } else {
+                finalStatusLabel.textContent = '预计仍需补缴税额 (Balance to Pay)';
+                finalBalanceEl.textContent = fmtRM(balance);
+                finalBalanceEl.className = 'text-3xl sm:text-4xl font-bold tracking-tight tabular-nums text-white';
+                refundNote.classList.add('hidden');
+            }
+
+            // Render Bracket Table
+            document.getElementById('bracket-tbody').innerHTML = bracketRows.map(r => `
+                <tr class="${r.active ? 'bg-indigo-50/40 font-medium text-slate-900' : 'text-slate-400'}">
+                    <td class="py-2 px-4">${r.label}</td>
+                    <td class="py-2 px-2 text-center">${r.rate}</td>
+                    <td class="py-2 px-3 text-right">${fmtNum(r.taxable)}</td>
+                    <td class="py-2 px-4 text-right ${r.active ? 'text-indigo-700 font-semibold' : ''}">${fmtNum(r.tax)}</td>
+                </tr>
+            `).join('');
+
+            // Render Borang Mapping Table
+            const borangRows = currentMode === 'BE' ? [
+                { code: 'B1', desc: 'Pendapatan berkanun penggajian (薪水/花红)', val: empIncome },
+                { code: 'B2', desc: 'Pendapatan berkanun sewa (租金净额)', val: rentIncome },
+                { code: 'B3', desc: 'Pendapatan faedah / lain-lain (其他收入)', val: otherIncome },
+                { code: 'B7', desc: 'Jumlah pendapatan agregat (总应税收入)', val: aggregateIncome, bold: true },
+                { code: 'B8', desc: 'Derma / hadiah diluluskan (获批捐款)', val: allowedDonation },
+                { code: 'B10', desc: 'Jumlah pendapatan (扣捐款后总收入)', val: totalIncomeAfterDonation },
+                { code: 'B12', desc: 'Jumlah pelepasan (总减免额)', val: totalReliefs },
+                { code: 'B14', desc: 'Pendapatan bercukai (应课税收入)', val: chargeableIncome, bold: true },
+                { code: 'B16', desc: 'Jumlah cukai pendapatan (计算所得税额)', val: grossTax },
+                { code: 'B21', desc: 'Cukai yang dikenakan / kena dibayar (回扣后税额)', val: taxPayable, bold: true },
+                { code: 'B24', desc: 'Tolakan cukai / PCB (已缴预扣税)', val: pcbPaid },
+            ] : [
+                { code: 'B1', desc: 'Pendapatan berkanun perniagaan (法定生意收入)', val: bizIncome },
+                { code: 'B2', desc: 'Pendapatan berkanun penggajian (薪水/花红)', val: empIncome },
+                { code: 'B3', desc: 'Pendapatan berkanun sewa (租金净额)', val: rentIncome },
+                { code: 'B4', desc: 'Pendapatan faedah / lain-lain (其他收入)', val: otherIncome },
+                { code: 'B10', desc: 'Jumlah pendapatan agregat (总应税收入)', val: aggregateIncome, bold: true },
+                { code: 'B11', desc: 'Derma / hadiah diluluskan (获批捐款)', val: allowedDonation },
+                { code: 'B13', desc: 'Jumlah pendapatan (扣捐款后总收入)', val: totalIncomeAfterDonation },
+                { code: 'B15', desc: 'Jumlah pelepasan (总减免额)', val: totalReliefs },
+                { code: 'B17', desc: 'Pendapatan bercukai (应课税收入)', val: chargeableIncome, bold: true },
+                { code: 'B19', desc: 'Jumlah cukai pendapatan (计算所得税额)', val: grossTax },
+                { code: 'B24', desc: 'Cukai yang dikenakan / kena dibayar (回扣后税额)', val: taxPayable, bold: true },
+                { code: 'B27', desc: 'Tolakan cukai / PCB / CP500 (已缴税款)', val: pcbPaid },
+            ];
+
+            document.getElementById('borang-tbody').innerHTML = borangRows.map(row => `
+                <tr class="${row.bold ? 'bg-slate-50/80 font-semibold text-slate-900' : 'text-slate-700'} hover:bg-indigo-50/30 transition-colors">
+                    <td class="py-2.5 px-4 whitespace-nowrap">
+                        <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold text-[11px]">${row.code}</span>
+                    </td>
+                    <td class="py-2.5 px-2 leading-snug">${row.desc}</td>
+                    <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">${fmtNum(row.val)}</td>
+                    <td class="py-2.5 px-3 text-center no-print">
+                        <button onclick="copyText('${row.val.toFixed(2)}', '${row.code}')" title="复制金额"
+                            class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                            </svg>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Store summary for copy
+            window.lastSummaryText = [
+                `【2026年马来西亚个人所得税试算 (${currentMode === 'BE' ? 'Form BE 打工' : 'Form B 自雇/独资'})】`,
+                `总应税收入 (Aggregate Income): ${fmtRM(aggregateIncome)}`,
+                `获批捐款 (Allowed Donations): ${fmtRM(allowedDonation)}`,
+                `总减免额 (Total Reliefs): ${fmtRM(totalReliefs)}`,
+                `应课税收入 (Chargeable Income): ${fmtRM(chargeableIncome)}`,
+                `计算税额 (Gross Tax): ${fmtRM(grossTax)}`,
+                `回扣 (Rebate + Zakat): ${fmtRM(totalRebate)}`,
+                `最终应缴税额 (Tax Payable): ${fmtRM(taxPayable)}`,
+                `已缴 PCB/CP500: ${fmtRM(pcbPaid)}`,
+                balance < 0 ? `预计退税 (Refund): ${fmtRM(Math.abs(balance))}` : `预计需补缴 (Balance to Pay): ${fmtRM(balance)}`,
+                `实际税率: ${effectiveRate.toFixed(2)}% | 边际税率: ${(marginalRate * 100).toFixed(0)}%`
+            ].join('\n');
+        }
+
+        function copyFullSummary() {
+            if (window.lastSummaryText) {
+                copyText(window.lastSummaryText, '完整摘要');
+            }
+        }
+
+        function fillSampleData() {
+            if (currentMode === 'B') {
+                document.getElementById('income_business').value = '85000';
+                document.getElementById('income_employment').value = '24000';
+            } else {
+                document.getElementById('income_employment').value = '78000';
+            }
+            document.getElementById('income_rental').value = '6000';
+            document.getElementById('income_other').value = '1200';
+            document.getElementById('donations').value = '500';
+            document.getElementById('rel_lifestyle').value = '2500';
+            document.getElementById('rel_lifestyle_sports').value = '600';
+            document.getElementById('rel_medical').value = '1200';
+            document.getElementById('rel_epf').value = '4000';
+            document.getElementById('rel_life_ins').value = '3000';
+            document.getElementById('rel_edu_med_ins').value = '2400';
+            document.getElementById('rel_socso').value = '350';
+            document.getElementById('pcb_paid').value = '1800';
+            calculate();
+            showToast('已载入示例数据');
+        }
+
+        function resetAll() {
+            const inputs = document.querySelectorAll('input[type="number"]');
+            inputs.forEach(i => {
+                if (i.id === 'child_u18' || i.id === 'child_o18') i.value = '0';
+                else i.value = '';
+            });
+            document.getElementById('rel_disabled').checked = false;
+            calculate();
+            showToast('已重置所有输入');
+        }
+
+        // Init
+        window.onload = function () {
+            initReliefInputs();
+            calculate();
+        };
+    </script>
+</body>
+</html>
